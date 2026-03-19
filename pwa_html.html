@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="default"/>
+<meta name="apple-mobile-web-app-title" content="Antrenman"/>
+<meta name="theme-color" content="#ffffff"/>
+<link rel="manifest" href="manifest.json"/>
+<link rel="apple-touch-icon" href="icon-192.png"/>
+<title>Antrenman</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f5f5f0;color:#1a1a1a;min-height:100dvh;padding-bottom:env(safe-area-inset-bottom)}
+h1{font-size:20px;font-weight:600;padding:20px 16px 4px}
+.subtitle{font-size:12px;color:#888;padding:0 16px 16px}
+.tabs{display:flex;gap:8px;padding:0 16px 16px}
+.tab{padding:8px 18px;border-radius:20px;font-size:13px;font-weight:500;cursor:pointer;border:1px solid #ddd;background:transparent;color:#1a1a1a}
+.tab.active{background:#1a1a1a;color:#fff;border-color:#1a1a1a}
+.day-tabs{display:flex;gap:8px;padding:0 16px 16px;overflow-x:auto;scrollbar-width:none}
+.day-tabs::-webkit-scrollbar{display:none}
+.day-tab{flex-shrink:0;padding:10px 14px;border-radius:12px;cursor:pointer;border:1px solid #ddd;background:#fff;min-width:110px}
+.day-tab.active{border-width:2px}
+.day-name{font-weight:600;font-size:14px}
+.day-count{font-size:11px;color:#888;margin-top:2px}
+.progress-bar{height:3px;border-radius:2px;background:#eee;margin-top:8px}
+.progress-fill{height:3px;border-radius:2px;transition:width .3s}
+.day-label{font-size:13px;font-weight:600;padding:0 16px 12px}
+.card{background:#fff;border-radius:14px;margin:0 16px 10px;padding:14px;border:1px solid #eee;display:flex;gap:12px;transition:border .15s}
+.card.done{opacity:.7}
+.card-icon{flex-shrink:0;width:44px;height:44px}
+.card-body{flex:1;min-width:0}
+.card-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap}
+.ex-name{font-weight:600;font-size:14px;line-height:1.3}
+.ex-name.done{text-decoration:line-through;color:#aaa}
+.sets-badge{font-size:12px;font-weight:600;padding:2px 10px;border-radius:10px;flex-shrink:0}
+.card-mid{display:flex;gap:8px;margin-top:6px;align-items:center;flex-wrap:wrap}
+.emg-badge{font-size:11px;font-weight:500;padding:2px 8px;border-radius:12px;white-space:nowrap}
+.note{font-size:11px;color:#888;flex:1}
+.card-actions{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.btn{font-size:12px;padding:5px 14px;border-radius:8px;cursor:pointer;border:1px solid #ddd;background:transparent;color:#555}
+.btn.done-btn{color:#fff;border-color:transparent}
+.btn-yt{font-size:12px;padding:5px 14px;border-radius:8px;border:1px solid #f0c4b0;background:#fff5f0;color:#c0401a;text-decoration:none;display:inline-flex;align-items:center;gap:4px}
+.progress-header{display:flex;justify-content:space-between;padding:0 16px 8px;font-size:13px;color:#888}
+.progress-main{height:4px;border-radius:2px;background:#eee;margin:0 16px 16px}
+.progress-main-fill{height:4px;border-radius:2px;background:#185FA5;transition:width .3s}
+/* Modal */
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.4);display:flex;align-items:flex-end;justify-content:center;z-index:999;padding-bottom:env(safe-area-inset-bottom)}
+.modal{background:#fff;border-radius:24px 24px 0 0;padding:20px 16px;width:100%;max-height:75dvh;overflow-y:auto}
+.modal-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.modal-title{font-size:16px;font-weight:600}
+.modal-close{border:none;background:none;font-size:22px;cursor:pointer;color:#aaa;line-height:1}
+.opt-card{padding:12px 14px;border-radius:12px;margin-bottom:8px;border:1px solid #eee;background:#fafaf8;cursor:pointer}
+.opt-card:active{background:#f0f0ec}
+.opt-name{font-weight:600;font-size:14px}
+.opt-sets{font-size:12px;color:#888}
+.opt-mid{display:flex;gap:8px;margin-top:5px;align-items:center}
+.hidden{display:none}
+</style>
+</head>
+<body>
+
+<h1>Antrenman</h1>
+<p class="subtitle">EMG tabanlı · Piriformis · Hiperlordoz · L5</p>
+
+<div class="tabs">
+  <button class="tab active" onclick="switchView('program')">Haftalık</button>
+  <button class="tab" onclick="switchView('daily')">10 Dk Günlük</button>
+</div>
+
+<div id="view-program">
+  <div class="day-tabs" id="day-tabs"></div>
+  <div class="day-label" id="day-label"></div>
+  <div id="ex-list"></div>
+</div>
+
+<div id="view-daily" class="hidden">
+  <div class="progress-header">
+    <span>Sabah veya antrenman öncesi</span>
+    <span id="daily-count">0/5 tamamlandı</span>
+  </div>
+  <div class="progress-main"><div class="progress-main-fill" id="daily-bar" style="width:0%"></div></div>
+  <div id="daily-list"></div>
+</div>
+
+<div class="modal-bg hidden" id="modal-bg">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">Hareketi Değiştir</span>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div id="modal-opts"></div>
+  </div>
+</div>
+
+<script>
+const PROGRAM = {
+  "Pazartesi":{label:"Alt Vücut A — Glute & Hamstring",color:"#E1F5EE",accent:"#0F6E56",
+    exercises:[
+      {id:"a1",name:"Barbell Hip Thrust",sets:"4x10",emg:"Yüksek EMG",cat:"glutes",note:"Gluteus maximus %87 MVIC. Bel nötral tut."},
+      {id:"a2",name:"Romanian Deadlift",sets:"4x10",emg:"Yüksek EMG",cat:"glutes",note:"Kalça menteşesi, diz hafif kırık."},
+      {id:"a3",name:"Bulgarian Split Squat",sets:"3x10",emg:"Yüksek EMG",cat:"quads",note:"Quad + glute. Hiperlordozu azaltır."},
+      {id:"a4",name:"Seated Leg Curl",sets:"3x12",emg:"Orta EMG",cat:"quads",note:"Oturarak, lomber baskı yok."},
+      {id:"a5",name:"Pallof Press",sets:"3x12",emg:"Stabilizasyon",cat:"core",note:"Anti-rotasyon. L5 için kritik."},
+    ]},
+  "Çarşamba":{label:"Üst Vücut — Çekme & Omuz Stabilitesi",color:"#E6F1FB",accent:"#185FA5",
+    exercises:[
+      {id:"b1",name:"Lat Pulldown",sets:"4x10",emg:"Yüksek EMG",cat:"upper",note:"Geniş tutuş. Latissimus max."},
+      {id:"b2",name:"Seated Cable Row",sets:"4x12",emg:"Yüksek EMG",cat:"upper",note:"Orta sırt, postür düzeltici."},
+      {id:"b3",name:"Face Pull",sets:"3x15",emg:"Orta EMG",cat:"upper",note:"Halka tutuş. Grade 1 impingement koruyucu."},
+      {id:"b4",name:"Single Arm Dumbbell Row",sets:"3x12",emg:"Yüksek EMG",cat:"upper",note:"Rhomboid + mid-trap. Lomber nötral."},
+      {id:"b5",name:"Dead Bug",sets:"3x10",emg:"Stabilizasyon",cat:"core",note:"Anti-ekstansiyon. Hiperlordoz için ideal."},
+    ]},
+  "Cuma":{label:"Alt Vücut B — Quad & Glute Medius",color:"#EEEDFE",accent:"#534AB7",
+    exercises:[
+      {id:"c1",name:"Leg Press (geniş duruş)",sets:"4x10",emg:"Yüksek EMG",cat:"quads",note:"Omurga üzerine yük yok."},
+      {id:"c2",name:"Cable Hip Abduction",sets:"3x15",emg:"Orta EMG",cat:"glutes",note:"Gluteus medius. Siyatik rahatlama."},
+      {id:"c3",name:"Nordic Curl",sets:"3x6",emg:"Yüksek EMG",cat:"quads",note:"Yavaş eksantrik. Hamstring max."},
+      {id:"c4",name:"Step-Up (yüksek adım)",sets:"3x12",emg:"Orta EMG",cat:"glutes",note:"Tek bacak glute yüklemesi."},
+      {id:"c5",name:"Ab Wheel Rollout",sets:"3x8",emg:"Yüksek EMG",cat:"core",note:"Diz üstü. Rektus abdominis max."},
+    ]},
+};
+
+const DAILY = [
+  {id:"d1",name:"90/90 Hip Stretch",sets:"2x60sn",emg:"Mobilite",cat:"hip_mob",note:"Piriformis + dış rotatorlar. Her sabah."},
+  {id:"d2",name:"Cat-Cow",sets:"2x15",emg:"Mobilite",cat:"hip_mob",note:"Lomber mobilite. Yavaş, nefesle."},
+  {id:"d3",name:"Supine Figure-4",sets:"2x45sn",emg:"Mobilite",cat:"hip_mob",note:"Piriformis. Sol kalçaya odaklan."},
+  {id:"d4",name:"Hip Flexor Lunge Stretch",sets:"2x40sn",emg:"Mobilite",cat:"hip_mob",note:"Hiperlordozu düzeltir."},
+  {id:"d5",name:"Glute Bridge",sets:"1x15",emg:"Stabilizasyon",cat:"glutes",note:"Nefesle. Glute + lomber stabilizasyon."},
+];
+
+const REPLACEMENTS = {
+  glutes:[
+    {name:"Hip Thrust (Banded)",sets:"4x10",emg:"Yüksek EMG",cat:"glutes",note:"Gluteus maximus %87 MVIC"},
+    {name:"Donkey Kick (kablo)",sets:"3x15",emg:"Orta EMG",cat:"glutes",note:"Kalça ekstansiyonu izole"},
+    {name:"Sumo Deadlift",sets:"4x8",emg:"Yüksek EMG",cat:"glutes",note:"İç uyluk + kalça"},
+    {name:"Glute Kickback (makine)",sets:"3x15",emg:"Orta EMG",cat:"glutes",note:"İzole, bele yük yok"},
+  ],
+  quads:[
+    {name:"Hack Squat",sets:"3x10",emg:"Yüksek EMG",cat:"quads",note:"Quad izolasyonu, bel nötral"},
+    {name:"Leg Extension",sets:"3x15",emg:"Orta EMG",cat:"quads",note:"Açık zincir, kontrollü"},
+    {name:"Wall Sit",sets:"3x45sn",emg:"Orta EMG",cat:"quads",note:"İzometrik, omurga yük yok"},
+    {name:"Step-Up (yüksek adım)",sets:"3x12",emg:"Orta EMG",cat:"quads",note:"Fonksiyonel quad"},
+  ],
+  core:[
+    {name:"Pallof Press",sets:"3x12",emg:"Stabilizasyon",cat:"core",note:"Anti-rotasyon, L5 dostu"},
+    {name:"Cable Crunch",sets:"3x15",emg:"Yüksek EMG",cat:"core",note:"Ağırlıklı, kontrollü"},
+    {name:"Plank (kol uzatma)",sets:"3x30sn",emg:"Stabilizasyon",cat:"core",note:"Skapular kontrol"},
+    {name:"Bird Dog",sets:"3x10",emg:"Stabilizasyon",cat:"core",note:"Lomber nötral, piriformis dostu"},
+  ],
+  upper:[
+    {name:"Band Pull Apart",sets:"3x20",emg:"Orta EMG",cat:"upper",note:"Arka omuz, rotator cuff"},
+    {name:"Chest Supported Row",sets:"3x12",emg:"Yüksek EMG",cat:"upper",note:"Lomber baskı yok"},
+    {name:"Cable Face Pull",sets:"3x15",emg:"Orta EMG",cat:"upper",note:"Dış rotasyon, impingement korur"},
+    {name:"Incline Dumbbell Row",sets:"3x12",emg:"Yüksek EMG",cat:"upper",note:"Orta sırt izole"},
+  ],
+  hip_mob:[
+    {name:"Pigeon Pose (aktif)",sets:"2x45sn",emg:"Mobilite",cat:"hip_mob",note:"Piriformis derinlemesine germe"},
+    {name:"Lizard Pose",sets:"2x40sn",emg:"Mobilite",cat:"hip_mob",note:"Kalça fleksörü + rotasyon"},
+    {name:"Standing Figure-4",sets:"2x40sn",emg:"Mobilite",cat:"hip_mob",note:"Ayakta piriformis, denge çalışır"},
+    {name:"Child's Pose (geniş diz)",sets:"2x45sn",emg:"Mobilite",cat:"hip_mob",note:"Lomber dekompresyon"},
+  ],
+};
+
+const EMG_STYLE = {
+  "Yüksek EMG":{bg:"#EAF3DE",color:"#3B6D11",border:"#639922"},
+  "Orta EMG":{bg:"#FAEEDA",color:"#854F0B",border:"#BA7517"},
+  "Stabilizasyon":{bg:"#E6F1FB",color:"#185FA5",border:"#378ADD"},
+  "Mobilite":{bg:"#EEEDFE",color:"#3C3489",border:"#7F77DD"},
+};
+
+const MUSCLE_SVG = {
+  glutes:`<svg viewBox="0 0 48 48" width="44" height="44" fill="none"><ellipse cx="24" cy="28" rx="14" ry="12" fill="#C0DD97" stroke="#639922" stroke-width="1.2"/><ellipse cx="17" cy="26" rx="7" ry="9" fill="#97C459" stroke="#639922" stroke-width="1"/><ellipse cx="31" cy="26" rx="7" ry="9" fill="#97C459" stroke="#639922" stroke-width="1"/><ellipse cx="24" cy="16" rx="9" ry="6" fill="#D3D1C7" stroke="#888780" stroke-width="1"/><text x="24" y="44" text-anchor="middle" font-size="8" fill="#3B6D11" font-weight="600">Glute</text></svg>`,
+  quads:`<svg viewBox="0 0 48 48" width="44" height="44" fill="none"><rect x="12" y="10" width="10" height="28" rx="5" fill="#85B7EB" stroke="#378ADD" stroke-width="1.2"/><rect x="26" y="10" width="10" height="28" rx="5" fill="#85B7EB" stroke="#378ADD" stroke-width="1.2"/><rect x="15" y="13" width="5" height="20" rx="2.5" fill="#B5D4F4"/><text x="24" y="44" text-anchor="middle" font-size="8" fill="#185FA5" font-weight="600">Quad</text></svg>`,
+  core:`<svg viewBox="0 0 48 48" width="44" height="44" fill="none"><rect x="16" y="8" width="16" height="30" rx="4" fill="#FAC775" stroke="#BA7517" stroke-width="1.2"/><line x1="24" y1="8" x2="24" y2="38" stroke="#BA7517" stroke-width="1.2"/><line x1="16" y1="17" x2="32" y2="17" stroke="#BA7517" stroke-width="0.8"/><line x1="16" y1="24" x2="32" y2="24" stroke="#BA7517" stroke-width="0.8"/><line x1="16" y1="31" x2="32" y2="31" stroke="#BA7517" stroke-width="0.8"/><text x="24" y="44" text-anchor="middle" font-size="8" fill="#854F0B" font-weight="600">Core</text></svg>`,
+  upper:`<svg viewBox="0 0 48 48" width="44" height="44" fill="none"><path d="M8 20 Q6 14 12 12 L24 10 L36 12 Q42 14 40 20 L36 36 L12 36 Z" fill="#CEB3EC" stroke="#7F77DD" stroke-width="1.2"/><path d="M24 10 L24 36" stroke="#7F77DD" stroke-width="1"/><path d="M14 16 Q24 22 34 16" stroke="#7F77DD" stroke-width="0.8" fill="none"/><text x="24" y="44" text-anchor="middle" font-size="8" fill="#3C3489" font-weight="600">Sırt</text></svg>`,
+  hip_mob:`<svg viewBox="0 0 48 48" width="44" height="44" fill="none"><circle cx="24" cy="22" r="10" fill="none" stroke="#7F77DD" stroke-width="1.5" stroke-dasharray="4 2"/><circle cx="24" cy="22" r="5" fill="#CECBF6" stroke="#534AB7" stroke-width="1.2"/><path d="M24 12 Q32 8 36 14" stroke="#7F77DD" stroke-width="1.2" fill="none" stroke-linecap="round"/><path d="M34 22 Q38 30 32 34" stroke="#7F77DD" stroke-width="1.2" fill="none" stroke-linecap="round"/><text x="24" y="44" text-anchor="middle" font-size="8" fill="#534AB7" font-weight="600">Kalça</text></svg>`,
+};
+
+const YT = n => `https://www.youtube.com/results?search_query=${encodeURIComponent(n+' exercise form tutorial')}`;
+
+let state = {
+  view:'program',
+  activeDay:'Pazartesi',
+  completedMain:{},
+  completedDaily:{},
+  program: JSON.parse(JSON.stringify(PROGRAM)),
+  daily: JSON.parse(JSON.stringify(DAILY)),
+  replacing: null,
+};
+
+function save(){ try{ localStorage.setItem('workout_state', JSON.stringify(state)); }catch(e){} }
+function load(){ try{ const s=localStorage.getItem('workout_state'); if(s) state=JSON.parse(s); }catch(e){} }
+
+function switchView(v){
+  state.view = v;
+  document.getElementById('view-program').classList.toggle('hidden', v!=='program');
+  document.getElementById('view-daily').classList.toggle('hidden', v!=='daily');
+  document.querySelectorAll('.tab').forEach((t,i)=>t.classList.toggle('active',(i===0&&v==='program')||(i===1&&v==='daily')));
+  render();
+}
+
+function emgBadge(type){
+  const s=EMG_STYLE[type]||EMG_STYLE["Orta EMG"];
+  return `<span class="emg-badge" style="background:${s.bg};color:${s.color};border:1px solid ${s.border}">${type}</span>`;
+}
+
+function renderDayTabs(){
+  const el=document.getElementById('day-tabs');
+  el.innerHTML=Object.entries(state.program).map(([day,d])=>{
+    const exs=d.exercises;
+    const done=exs.filter(e=>state.completedMain[day+'-'+e.id]).length;
+    const pct=Math.round(done/exs.length*100);
+    const active=state.activeDay===day;
+    return `<div class="day-tab${active?' active':''}" style="${active?`border-color:${d.accent};background:${d.color}`:''}" onclick="selectDay('${day}')">
+      <div class="day-name" style="${active?`color:${d.accent}`:''}">${day}</div>
+      <div class="day-count">${done}/${exs.length} hareket</div>
+      <div class="progress-bar"><div class="progress-fill" style="width:${pct}%;background:${d.accent}"></div></div>
+    </div>`;
+  }).join('');
+}
+
+function renderExList(){
+  const day=state.activeDay;
+  const d=state.program[day];
+  document.getElementById('day-label').innerHTML=`<span style="color:${d.accent}">${d.label}</span>`;
+  document.getElementById('ex-list').innerHTML=d.exercises.map(ex=>{
+    const done=!!state.completedMain[day+'-'+ex.id];
+    return `<div class="card${done?' done':''}" style="border-color:${done?d.accent:'#eee'};background:${done?d.color:'#fff'}">
+      <div class="card-icon">${MUSCLE_SVG[ex.cat]||MUSCLE_SVG.core}</div>
+      <div class="card-body">
+        <div class="card-top">
+          <span class="ex-name${done?' done':''}">${ex.name}</span>
+          <span class="sets-badge" style="background:${d.color};color:${d.accent}">${ex.sets}</span>
+        </div>
+        <div class="card-mid">${emgBadge(ex.emg)}<span class="note">${ex.note}</span></div>
+        <div class="card-actions">
+          <button class="btn done-btn" style="background:${done?d.accent:'transparent'};border-color:${done?d.accent:'#ddd'};color:${done?'#fff':'#555'}"
+            onclick="toggleMain('${day}','${ex.id}')">${done?'✓ Tamamlandı':'Tamamla'}</button>
+          <button class="btn" onclick="openModal('${day}','${ex.id}',false)">Değiştir</button>
+          <a class="btn-yt" href="${YT(ex.name)}" target="_blank">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="#D85A30"><path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-2.88 2.5 2.89 2.89 0 0 1-2.89-2.89 2.89 2.89 0 0 1 2.89-2.89c.28 0 .54.04.79.1V9.01a6.33 6.33 0 0 0-.79-.05 6.34 6.34 0 0 0-6.34 6.34 6.34 6.34 0 0 0 6.34 6.34 6.34 6.34 0 0 0 6.33-6.34V8.69a8.27 8.27 0 0 0 4.84 1.56V6.79a4.85 4.85 0 0 1-1.07-.1z"/></svg>
+            Video
+          </a>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderDaily(){
+  const done=state.daily.filter(e=>state.completedDaily[e.id]).length;
+  const pct=Math.round(done/state.daily.length*100);
+  document.getElementById('daily-count').textContent=`${done}/${state.daily.length} tamamlandı`;
+  document.getElementById('daily-bar').style.width=pct+'%';
+  document.getElementById('daily-list').innerHTML=state.daily.map(ex=>{
+    const d=!!state.completedDaily[ex.id];
+    return `<div class="card${d?' done':''}" style="border-color:${d?'#185FA5':'#eee'};background:${d?'#E6F1FB':'#fff'}">
+      <div class="card-icon">${MUSCLE_SVG[ex.cat]||MUSCLE_SVG.hip_mob}</div>
+      <div class="card-body">
+        <div class="card-top">
+          <span class="ex-name${d?' done':''}">${ex.name}</span>
+          <span class="sets-badge" style="background:#E6F1FB;color:#185FA5">${ex.sets}</span>
+        </div>
+        <div class="card-mid">${emgBadge(ex.emg)}<span class="note">${ex.note}</span></div>
+        <div class="card-actions">
+          <button class="btn done-btn" style="background:${d?'#185FA5':'transparent'};border-color:${d?'#185FA5':'#ddd'};color:${d?'#fff':'#555'}"
+            onclick="toggleDaily('${ex.id}')">${d?'✓ Tamamlandı':'Tamamla'}</button>
+          <button class="btn" onclick="openModal(null,'${ex.id}',true)">Değiştir</button>
+          <a class="btn-yt" href="${YT(ex.name)}" target="_blank">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="#D85A30"><path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-2.88 2.5 2.89 2.89 0 0 1-2.89-2.89 2.89 2.89 0 0 1 2.89-2.89c.28 0 .54.04.79.1V9.01a6.33 6.33 0 0 0-.79-.05 6.34 6.34 0 0 0-6.34 6.34 6.34 6.34 0 0 0 6.34 6.34 6.34 6.34 0 0 0 6.33-6.34V8.69a8.27 8.27 0 0 0 4.84 1.56V6.79a4.85 4.85 0 0 1-1.07-.1z"/></svg>
+            Video
+          </a>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function render(){
+  renderDayTabs();
+  renderExList();
+  renderDaily();
+}
+
+function selectDay(day){ state.activeDay=day; render(); }
+
+function toggleMain(day,id){
+  const k=day+'-'+id;
+  state.completedMain[k]=!state.completedMain[k];
+  save(); render();
+}
+
+function toggleDaily(id){
+  state.completedDaily[id]=!state.completedDaily[id];
+  save(); render();
+}
+
+function openModal(day,exId,isDaily){
+  state.replacing={day,exId,isDaily};
+  const ex = isDaily ? state.daily.find(e=>e.id===exId) : state.program[day].exercises.find(e=>e.id===exId);
+  const opts = REPLACEMENTS[ex?.cat||'glutes']||[];
+  document.getElementById('modal-opts').innerHTML=opts.map((o,i)=>`
+    <div class="opt-card" onclick="doReplace(${i})">
+      <div style="display:flex;justify-content:space-between">
+        <span class="opt-name">${o.name}</span>
+        <span class="opt-sets">${o.sets}</span>
+      </div>
+      <div class="opt-mid">${emgBadge(o.emg)}<span class="note">${o.note}</span></div>
+    </div>`).join('');
+  document.getElementById('modal-bg').classList.remove('hidden');
+  window._replOpts = opts;
+}
+
+function doReplace(i){
+  const {day,exId,isDaily}=state.replacing;
+  const newEx={...window._replOpts[i],id:exId};
+  if(isDaily){ state.daily=state.daily.map(e=>e.id===exId?newEx:e); }
+  else { state.program[day].exercises=state.program[day].exercises.map(e=>e.id===exId?newEx:e); }
+  save(); closeModal(); render();
+}
+
+function closeModal(){
+  document.getElementById('modal-bg').classList.add('hidden');
+  state.replacing=null;
+}
+
+document.getElementById('modal-bg').addEventListener('click',function(e){ if(e.target===this) closeModal(); });
+
+load();
+render();
+
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
